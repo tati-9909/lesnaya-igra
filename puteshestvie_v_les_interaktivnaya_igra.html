@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Путешествие в лес — игра для детей</title>
+<style>
+:root{--green:#168b5a;--dark:#245e3d;--pale:#e8f8e9;--ink:#24352b}
+*{box-sizing:border-box}body{margin:0;font-family:"Trebuchet MS",Arial,sans-serif;background:linear-gradient(135deg,#d9f5ff,#e6f9d9 55%,#fff0c8);color:var(--ink);min-height:100vh;padding:20px}
+main{max-width:760px;margin:0 auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 16px}.brand{font-size:clamp(20px,4vw,27px);font-weight:900}.score{background:#fff0b8;color:#825b0b;padding:11px 16px;border-radius:30px;font-weight:900;white-space:nowrap}
+.progress{height:12px;background:#dce9df;border-radius:20px;overflow:hidden;margin-bottom:9px}.progress div{height:100%;width:0;background:#20a568;transition:width .3s}
+.meta{display:flex;justify-content:space-between;font-size:14px;font-weight:bold;color:#55725d;margin-bottom:12px}
+.scene{background:linear-gradient(155deg,#d9f6ff,#e6f9d9 58%,#fff0c8);border:2px solid #a7dfbd;border-radius:25px;padding:22px 16px;text-align:center;box-shadow:0 7px 18px #3b80501a}
+.kicker{font-size:14px;font-weight:bold;color:#39774e}.animal{font-size:100px;line-height:1.35;filter:drop-shadow(0 5px 2px #00000012)}h1{font-size:clamp(23px,5vw,32px);margin:5px 0;color:var(--dark)}.hint{color:#477957;font-size:16px;margin:8px 0 0}
+.prompt{text-align:center;font-size:19px;font-weight:900;margin:19px 0 12px}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.choice{border:2px solid #d5e9d8;background:white;border-radius:17px;padding:14px 8px;min-height:100px;font-size:18px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:.15s;color:#24352b}
+.choice .ico{font-size:35px}.choice:hover{border-color:#55b887;transform:translateY(-2px)}.choice:disabled{cursor:default}.choice.correct{border-color:#24a568;background:#d9f8e6;color:#14683e}.choice.wrong{border-color:#e69a72;background:#fff0e8;color:#9b4527}
+.feedback{margin-top:14px;padding:14px;border-radius:15px;text-align:center;font-weight:800;font-size:17px}.good{background:#d9f8e6;color:#14683e}.bad{background:#fff0e8;color:#9b4527}
+.next{display:block;width:100%;margin:16px auto 0;border:0;border-radius:16px;background:var(--green);color:white;font-size:18px;font-weight:900;padding:16px;box-shadow:0 4px 0 #08633d;cursor:pointer}.next:disabled{opacity:.45;cursor:not-allowed}.next:not(:disabled):active{transform:translateY(2px);box-shadow:0 2px 0 #08633d}
+.footer{text-align:center;color:#55725d;font-size:13px;margin:15px 0}
+@media(max-width:480px){body{padding:12px}.scene{padding:17px 10px}.animal{font-size:82px}.choice{min-height:88px;font-size:16px}.choice .ico{font-size:30px}}
+@media print{body{background:white}}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><div class="brand">🌲 Лесная академия</div><div class="score">⭐ <span id="score">0</span> / 5</div></div>
+ <div class="progress"><div id="bar"></div></div>
+ <div class="meta"><span id="round">Задание 1 из 5</span><span>🐾 Найди правильный ответ!</span></div>
+ <section class="scene">
+  <div class="kicker">🌳 ЛЕСНАЯ ПОЛЯНКА 🌳</div>
+  <div class="animal" id="animal">🐻</div>
+  <h1 id="question">Где живёт медведь?</h1>
+  <p class="hint" id="hint">Помоги животному найти свой домик!</p>
+ </section>
+ <div class="prompt">Выбери правильный ответ 👇</div>
+ <div class="choices" id="choices"></div>
+ <div id="feedback" class="feedback" role="status" aria-live="polite" hidden></div>
+ <button class="next" id="next" disabled>Следующее задание ➜</button>
+ <div class="footer">🌼 Отвечай внимательно и собирай звёздочки! 🌼</div>
+</main>
+<script>
+const tasks=[
+ {animal:'🐻',q:'Где живёт медведь?',h:'Медведь устраивает себе уютное зимнее убежище.',a:'Берлога',opts:[['🏠','Дом'],['🌳','Дупло'],['🕳️','Берлога'],['🌊','Вода']],correct:2,why:'Правильно! Медведь зимует в берлоге!'},
+ {animal:'🦊',q:'Где живёт лиса?',h:'Лиса любит прятаться в своём подземном жилище.',a:'Нора',opts:[['🕳️','Нора'],['🌳','Дупло'],['🌊','Озеро'],['🏠','Дом']],correct:0,why:'Молодец! Лиса живёт в норе!'},
+ {animal:'🐿️',q:'Где живёт белка?',h:'Посмотри на высокие деревья!',a:'Дупло или гнездо',opts:[['🕳️','Нора'],['🌳','Дупло'],['🪨','Пещера'],['🌊','Река']],correct:1,why:'Верно! Белка живёт в дупле или гнезде на дереве!'},
+ {animal:'🐺',q:'Как называется жилище волка?',h:'Волки могут устраивать логово в укромном месте.',a:'Логово',opts:[['🌳','Дупло'],['🕳️','Логово'],['🏠','Домик'],['🌊','Озеро']],correct:1,why:'Умница! Жилище волка называется логово!'},
+ {animal:'🦔',q:'Где ёж устраивает себе укрытие?',h:'Ёж прячется среди листьев и веточек.',a:'Под листьями',opts:[['🌊','В воде'],['🌳','На ветке'],['🍂','Под листьями'],['🕳️','В глубокой норе']],correct:2,why:'Отлично! Ёж устраивает гнездо из листьев и травы!'}
+];
+let index=0,score=0,answered=false;
+const $=id=>document.getElementById(id);
+function render(){
+ const t=tasks[index];answered=false;
+ $('round').textContent=`Задание ${index+1} из ${tasks.length}`;
+ $('score').textContent=score;$('bar').style.width=(index/tasks.length*100)+'%';
+ $('animal').textContent=t.animal;$('question').textContent=t.q;$('hint').textContent=t.h;
+ $('feedback').hidden=true;$('feedback').className='feedback';
+ $('next').disabled=true;$('next').textContent=index===tasks.length-1?'Посмотреть результат 🏆':'Следующее задание ➜';
+ $('choices').innerHTML='';
+ t.opts.forEach((opt,i)=>{
+  const b=document.createElement('button');b.className='choice';b.type='button';
+  b.innerHTML=`<span class="ico">${opt[0]}</span><span>${opt[1]}</span>`;
+  b.addEventListener('click',()=>choose(i,b));$('choices').appendChild(b);
+ });
+}
+function choose(i,button){
+ if(answered)return;answered=true;
+ const t=tasks[index],buttons=[...$('choices').children];
+ buttons.forEach((b,j)=>{b.disabled=true;if(j===t.correct)b.classList.add('correct')});
+ if(i===t.correct){score++;$('feedback').textContent='🌟 '+t.why+' Ты молодец!';$('feedback').classList.add('good')}
+ else{button.classList.add('wrong');$('feedback').textContent='💛 Почти получилось! Правильный ответ: '+t.a+'. '+t.why;$('feedback').classList.add('bad')}
+ $('feedback').hidden=false;$('score').textContent=score;$('next').disabled=false;
+}
+function finish(){
+ $('bar').style.width='100%';$('round').textContent='Путешествие завершено!';
+ $('animal').textContent=score===5?'🏆':'🌟';
+ $('question').textContent=score===5?'Ты настоящий знаток леса!':'Молодец, путешественник!';
+ $('hint').textContent=`Ты набрал ${score} из 5 звёздочек!`;
+ $('choices').innerHTML=`<div style="grid-column:1/-1;text-align:center;font-size:42px;padding:14px">${'⭐'.repeat(score)||'🐾'}${'🌟'.repeat(5-score)}</div><div style="grid-column:1/-1;text-align:center;font-size:19px;font-weight:800">Спасибо за путешествие по лесу! 🌲</div>`;
+ $('feedback').hidden=false;$('feedback').className='feedback good';
+ $('feedback').textContent=score===5?'🎉 Браво! Все задания выполнены без ошибок!':'👏 Ты отлично потрудился! Попробуй ещё раз и собери все звёздочки!';
+ $('next').textContent='🔄 Играть ещё раз';$('next').disabled=false;$('next').onclick=()=>{index=0;score=0;$('next').onclick=advance;render()};
+}
+function advance(){if(!answered)return;if(index<tasks.length-1){index++;render()}else finish()}
+$('next').addEventListener('click',advance);render();
+</script>
+</body></html>
